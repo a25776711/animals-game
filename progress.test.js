@@ -191,6 +191,37 @@ t('同步判斷：真的各自有新進度，版本一樣也要問', () => {
   assert.equal(P.decideSync(a, b, null), 'ask');
 });
 
+t('內容一樣但雲端版本號、時間標記比本機大：寫回去前要先追上，不然會被規則擋掉', () => {
+  const local = unsorted();
+  const remote = P.clone(local);
+  remote.rev = local.rev + 20;
+  remote.timeMark = local.timeMark + 60000;
+  remote.updatedAt = local.updatedAt + 30000;
+  assert.equal(P.decideSync(local, remote, local.rev), 'same');
+  const aligned = P.alignWith(local, remote);
+  assert.equal(aligned.rev, remote.rev);
+  assert.equal(aligned.timeMark, remote.timeMark);
+  assert.ok(P.sameContent(aligned, remote));
+  assert.equal(aligned.updatedAt, local.updatedAt);
+});
+
+t('追上雲端只會往前，不會把本機較新的版本號、時間標記改小', () => {
+  const local = unsorted();
+  local.rev = 900;
+  local.timeMark += 500000;
+  const remote = unsorted();
+  const aligned = P.alignWith(local, remote);
+  assert.equal(aligned.rev, 900);
+  assert.equal(aligned.timeMark, local.timeMark);
+  assert.equal(remote.rev, unsorted().rev);
+});
+
+t('雲端沒有資料時，追上雲端什麼都不做', () => {
+  const local = unsorted();
+  const before = JSON.stringify(local);
+  assert.equal(JSON.stringify(P.alignWith(local, null)), before);
+});
+
 t('同步判斷：只有一邊在上次同步後有變動 → 不用問', () => {
   const base = rich();
   const local = P.clone(base);

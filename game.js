@@ -332,7 +332,7 @@
       });
     }
     if (decision === 'download') return Promise.resolve(P.resolve(profile, remote, 'cloud', true, Date.now()));
-    return Promise.resolve(profile);
+    return Promise.resolve(P.alignWith(profile, remote));
   }
 
   function giftDialog() {

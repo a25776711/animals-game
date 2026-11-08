@@ -258,6 +258,13 @@
     return 'ask';
   }
 
+  function alignWith(local, remote) {
+    if (!remote) return local;
+    local.rev = Math.max(local.rev, remote.rev);
+    local.timeMark = Math.max(local.timeMark, remote.timeMark);
+    return local;
+  }
+
   function unionTimes(a, b) {
     var out = {};
     [a, b].forEach(function (src) {
@@ -319,7 +326,7 @@
     defaultProfile: defaultProfile, normalize: normalize, clone: clone, value: value, cardTypes: cardTypes,
     petLevelInfo: petLevelInfo, xpToNext: xpToNext,
     evaluate: evaluate, touch: touch, record: record,
-    isFresh: isFresh, sameContent: sameContent, decideSync: decideSync, resolve: resolve, summary: summary,
+    isFresh: isFresh, sameContent: sameContent, decideSync: decideSync, alignWith: alignWith, resolve: resolve, summary: summary,
     load: load, save: save
   };
 
