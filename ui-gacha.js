@@ -44,9 +44,9 @@
       });
       var rates = G.RARITIES.map(function (r) { return r.name + ' ' + r.rate + '%'; });
       actions.appendChild(root.TurtleUICommon.help(app, '查看抽卡機率', [
-        '各稀有度機率',
+        '機率',
         rates,
-        '連續 ' + G.PITY_LIMIT + ' 抽沒出傳說，第 ' + G.PITY_LIMIT + ' 抽必出（含保底實際約 3.1%）。十連至少一張稀有。',
+        '連續 ' + G.PITY_LIMIT + ' 抽沒出傳說，第 ' + G.PITY_LIMIT + ' 抽必出。十連至少一張稀有。',
         '距離保底還有 ' + (G.PITY_LIMIT - p.pity) + ' 抽'
       ]));
       screen.appendChild(actions);

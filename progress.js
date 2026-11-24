@@ -2,9 +2,11 @@
   'use strict';
 
   var KEY = 'turtle.profile.v1';
-  var COLOR_COUNT = 9;
+  var COLOR_COUNT = 10;
   var RARITY_COUNT = 4;
   var SLOT_COUNT = 3;
+  var QUEST_STATS = ['opened', 'pairs', 'games', 'lucky', 'claims'];
+  var MILESTONE_MAX = 4;
   var STAT_KEYS = [
     'opened', 'pairs', 'lines', 'families', 'lucky', 'games', 'bestRounds', 'bestGained', 'maxChain',
     'claims', 'wheelBest', 'raceWins', 'raceBigWins', 'bjWins', 'bjBlackjacks', 'memPerfects',
@@ -34,10 +36,10 @@
     def('gained_30', '小有收穫', '單局獲得 30 包', 'bestGained', 30),
     def('gained_100', '大豐收', '單局獲得 100 包', 'bestGained', 100),
     def('games_10', '常客', '玩滿 10 局', 'games', 10),
-    def('all_lucky', '色彩收藏家', '9 種顏色都當過幸運色', 'luckyColors', COLOR_COUNT),
+    def('all_lucky', '色彩收藏家', COLOR_COUNT + ' 種顏色都當過幸運色', 'luckyColors', COLOR_COUNT),
     def('first_claim', '領補給', '領取第一次補給', 'claims', 1),
     def('claim_10', '補給常客', '累計領取 10 次補給', 'claims', 10),
-    def('wheel_350', '轉盤大獎', '轉盤轉到 350 錢', 'wheelBest', 350),
+    def('wheel_350', '轉盤大獎', '轉盤轉到 300 錢', 'wheelBest', 300),
     def('race_win', '賽跑贏家', '烏龜賽跑押中一次', 'raceWins', 1),
     def('race_big', '冷門大贏', '押中賠率 8 倍以上的烏龜', 'raceBigWins', 1),
     def('bj_win', '21 點初勝', '21 點贏一局', 'bjWins', 1),
@@ -46,8 +48,8 @@
     def('gacha_1', '初次抽卡', '抽一次卡', 'gachaDraws', 1),
     def('gacha_100', '抽卡達人', '累計抽 100 次', 'gachaDraws', 100),
     def('legend_1', '傳說降臨', '抽到傳說烏龜', 'legendaries', 1),
-    def('collect_18', '收藏家', '集到 18 種不同的卡', 'cardTypes', 18),
-    def('collect_36', '圖鑑完成', '集齊 36 種卡', 'cardTypes', 36),
+    def('collect_half', '收藏家', '集到 ' + COLOR_COUNT * RARITY_COUNT / 2 + ' 種不同的卡', 'cardTypes', COLOR_COUNT * RARITY_COUNT / 2),
+    def('collect_all', '圖鑑完成', '集齊 ' + COLOR_COUNT * RARITY_COUNT + ' 種卡', 'cardTypes', COLOR_COUNT * RARITY_COUNT),
     def('feed_1', '第一次餵食', '餵小龜吃東西', 'feeds', 1),
     def('feed_20', '小龜的好朋友', '累計餵食 20 次', 'feeds', 20),
     def('pet_lv5', '小龜長大了', '小龜升到 Lv.5', 'petLevel', 5),
@@ -74,6 +76,12 @@
     return s;
   }
 
+  function zeroBase() {
+    var b = {};
+    QUEST_STATS.forEach(function (k) { b[k] = 0; });
+    return b;
+  }
+
   function defaultProfile() {
     return {
       v: 2, rev: 0,
@@ -83,7 +91,8 @@
       gifts: { starter: false, firstLogin: false },
       cards: {}, pity: 0, timeMark: 0, updatedAt: 0,
       pet: { color: 0, name: '小龜', xp: 0, fullness: 60, fedAt: 0, feeds: 0, since: 0, accessory: '' },
-      shop: { owned: {}, theme: 'default', board: 'default' }
+      shop: { owned: {}, theme: 'default', board: 'default' },
+      q: { day: '', base: zeroBase(), done: [false, false, false], streak: 0, last: '', mile: 0, sets: 0 }
     };
   }
 
@@ -124,7 +133,7 @@
 
     Object.keys(raw.cards || {}).forEach(function (k) {
       var n = num(raw.cards[k]);
-      if (/^[0-8]-[0-3]$/.test(k) && n) p.cards[k] = n;
+      if (/^[0-9]-[0-3]$/.test(k) && n) p.cards[k] = n;
     });
 
     p.pity = num(raw.pity);
@@ -135,7 +144,7 @@
     p.updatedAt = num(raw.updatedAt);
 
     var pt = raw.pet || {};
-    p.pet.color = num(pt.color) <= 8 ? num(pt.color) : 0;
+    p.pet.color = num(pt.color) <= COLOR_COUNT - 1 ? num(pt.color) : 0;
     var name = typeof pt.name === 'string' ? Array.from(pt.name.replace(/[\x00-\x1f]/g, '').trim()).slice(0, 8).join('') : '';
     p.pet.name = name || '小龜';
     p.pet.xp = num(pt.xp);
@@ -152,6 +161,23 @@
     });
     p.shop.theme = typeof sh.theme === 'string' && /^[a-z]{1,12}$/.test(sh.theme) ? sh.theme : 'default';
     p.shop.board = typeof sh.board === 'string' && /^[a-z]{1,12}$/.test(sh.board) ? sh.board : 'default';
+
+    var ap = raw.app;
+    if (ap && typeof ap === 'object') {
+      var sp = num(ap.speedOwned);
+      p.app = { speedOwned: sp >= 1 && sp <= 3 ? sp : 1 };
+    }
+
+    var q = raw.q || {};
+    if (typeof q.day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(q.day)) p.q.day = q.day;
+    QUEST_STATS.forEach(function (k) { p.q.base[k] = num((q.base || {})[k]); });
+    if (Array.isArray(q.done)) {
+      for (var j = 0; j < 3; j++) p.q.done[j] = q.done[j] === true;
+    }
+    p.q.streak = Math.min(num(q.streak), 100000);
+    if (typeof q.last === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(q.last)) p.q.last = q.last;
+    p.q.mile = Math.min(num(q.mile), MILESTONE_MAX);
+    p.q.sets = num(q.sets) & ((1 << COLOR_COUNT) - 1);
     return p;
   }
 
@@ -237,7 +263,7 @@
   }
 
   function content(p) {
-    return JSON.stringify(sorted([p.stats, p.luckyUsed, p.achievements, p.wallet, p.daily, p.gifts, p.cards, p.pity, p.pet, p.shop]));
+    return JSON.stringify(sorted([p.stats, p.luckyUsed, p.achievements, p.wallet, p.daily, p.gifts, p.cards, p.pity, p.pet, p.shop, p.q, p.app || { speedOwned: 1 }]));
   }
 
   function sameContent(a, b) {
@@ -293,6 +319,9 @@
       base.daily = clone(other.daily);
     }
 
+    var speed = Math.max((local.app && local.app.speedOwned) || 1, (remote.app && remote.app.speedOwned) || 1);
+    if (speed > 1) base.app = { speedOwned: speed };
+
     base.timeMark = Math.max(local.timeMark, remote.timeMark);
     base.rev = Math.max(local.rev, remote.rev) + 1;
     base.updatedAt = now;
@@ -322,7 +351,7 @@
   }
 
   var api = {
-    DEFS: DEFS, COLOR_COUNT: COLOR_COUNT, RARITY_COUNT: RARITY_COUNT, SLOT_COUNT: SLOT_COUNT,
+    DEFS: DEFS, QUEST_STATS: QUEST_STATS, COLOR_COUNT: COLOR_COUNT, RARITY_COUNT: RARITY_COUNT, SLOT_COUNT: SLOT_COUNT,
     defaultProfile: defaultProfile, normalize: normalize, clone: clone, value: value, cardTypes: cardTypes,
     petLevelInfo: petLevelInfo, xpToNext: xpToNext,
     evaluate: evaluate, touch: touch, record: record,

@@ -7,17 +7,19 @@
   var Cloud = window.Cloud;
   var Sound = window.TurtleSound;
   var Fx = window.TurtleFx;
+  var Quests = window.TurtleQuests;
 
   var COLORS = [
-    { id: 0, name: '綠',   img: 'img/turtle-green.png' },
-    { id: 1, name: '淺藍', img: 'img/turtle-lightblue.png' },
-    { id: 2, name: '藍',   img: 'img/turtle-blue.png' },
-    { id: 3, name: '紫',   img: 'img/turtle-purple.png' },
-    { id: 4, name: '桃',   img: 'img/turtle-pink.png' },
-    { id: 5, name: '紅',   img: 'img/turtle-red.png' },
-    { id: 6, name: '橘',   img: 'img/turtle-orange.png' },
-    { id: 7, name: '橘黃', img: 'img/turtle-amber.png' },
-    { id: 8, name: '黃',   img: 'img/turtle-yellow.png' }
+    { id: 0, name: '紅',   img: 'img/turtle-red.png' },
+    { id: 1, name: '橘',   img: 'img/turtle-orange.png' },
+    { id: 2, name: '黃',   img: 'img/turtle-yellow.png' },
+    { id: 3, name: '綠',   img: 'img/turtle-green.png' },
+    { id: 4, name: '藍',   img: 'img/turtle-blue.png' },
+    { id: 5, name: '橘黃', img: 'img/turtle-amber.png' },
+    { id: 6, name: '淺藍', img: 'img/turtle-lightblue.png' },
+    { id: 7, name: '淺紫', img: 'img/turtle-indigo.png' },
+    { id: 8, name: '紫',   img: 'img/turtle-purple.png' },
+    { id: 9, name: '桃',   img: 'img/turtle-pink.png' }
   ];
   var PACK_OPTIONS = [
     { packs: 10, hint: '約 5 回合' },
@@ -25,15 +27,16 @@
     { packs: 50, hint: '約 30 回合' }
   ];
   var HUB_GAMES = [
+    { id: 'quest', name: '每日任務', desc: '每天 3 個小目標，連續登入和圖鑑集滿也有獎勵' },
     { id: 'race', name: '烏龜賽跑', desc: '押一隻烏龜，賠率最高 16 倍' },
     { id: 'bj', name: '21 點', desc: '跟莊家比點數，Blackjack 賠 6:5' },
     { id: 'mem', name: '翻牌記憶', desc: '報名 50 隻烏龜，步數越少獎勵越多' },
-    { id: 'gacha', name: '抽卡圖鑑', desc: '抽 4 種稀有度的烏龜卡，集滿 36 種' },
+    { id: 'gacha', name: '抽卡圖鑑', desc: '抽 4 種稀有度的烏龜卡，集滿 ' + COLORS.length * 4 + ' 種' },
     { id: 'pet', name: '養龜', desc: '餵小龜長大，替牠換顏色、戴帽子' },
     { id: 'shop', name: '裝飾商店', desc: '買背景、棋盤花紋和小龜的配件' },
     { id: 'chat', name: '聊天室', desc: '跟所有玩家聊天，要先登入 Google 並取一個暱稱' }
   ];
-  var BACK = { start: 'title', hub: 'title', supply: 'title', race: 'hub', bj: 'hub', mem: 'hub', gacha: 'hub', pet: 'hub', shop: 'hub', chat: 'hub' };
+  var BACK = { start: 'title', hub: 'title', supply: 'title', race: 'hub', bj: 'hub', mem: 'hub', gacha: 'hub', pet: 'hub', shop: 'hub', chat: 'hub', quest: 'hub' };
 
   var THEME_KEY = 'turtle.theme';
   var LUCKY_KEY = 'turtle.lucky';
@@ -141,7 +144,7 @@
       pill.appendChild(el('span', 'coin-icon'));
     } else {
       var img = el('img');
-      img.src = COLORS[0].img;
+      img.src = COLORS[3].img;
       img.alt = '';
       pill.appendChild(img);
     }
@@ -187,7 +190,7 @@
     backBtn.classList.toggle('hidden', name === 'title' || name === 'result');
     if (name === 'ach') renderAchievements();
     if (name === 'title') updateSupplyDot();
-    if (name === 'hub') updateHubDots();
+    if (name === 'hub' || name === 'title') updateHubDots();
     refreshWallets();
     if (Fx) Fx.scene(name);
     fx(name === 'shop' ? 'shopBell' : 'nav');
@@ -266,7 +269,7 @@
       ['烏龜', fmt(s.turtles)],
       ['成就', s.achievements + '/' + P.DEFS.length],
       ['累計開包', fmt(s.opened)],
-      ['卡片', s.cards + '/36'],
+      ['卡片', s.cards + '/' + COLORS.length * 4],
       ['更新', s.updatedAt ? new Date(s.updatedAt).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—']
     ].forEach(function (r) {
       var line = el('span');
@@ -367,6 +370,7 @@
         return Cloud.signOut();
       }
       profile = chosen;
+      if (Quests) Quests.ensureDay(profile, Date.now());
       var gift = E.grantFirstLogin(profile, Date.now());
       P.save(profile);
       refreshWallets();
@@ -870,9 +874,18 @@
     return Pet.fullnessNow(pet, E.clock(profile, Date.now())) < 40 && profile.wallet.turtles >= cost;
   }
 
+  function questPending() {
+    return !!Quests && Quests.pending(profile, Date.now()) > 0;
+  }
+
   function updateHubDots() {
-    var dot = document.querySelector('[data-destination="pet"] .hub-dot');
-    if (dot) dot.classList.toggle('hidden', !petHungry());
+    var hungry = petHungry();
+    var quest = questPending();
+    var petDot = document.querySelector('[data-destination="pet"] .hub-dot');
+    if (petDot) petDot.classList.toggle('hidden', !hungry);
+    var questDot = document.querySelector('[data-destination="quest"] .hub-dot');
+    if (questDot) questDot.classList.toggle('hidden', !quest);
+    $('hubDot').classList.toggle('hidden', !(hungry || quest));
   }
 
   function visible(node) { return node && !node.disabled && node.offsetParent !== null ? node : null; }
@@ -886,7 +899,10 @@
     }
     if (phase === 'play') return visible(spinBtn);
     if (phase === 'result') return visible($('againBtn'));
-    if (phase === 'hub') return petHungry() ? visible(document.querySelector('[data-destination="pet"]')) : null;
+    if (phase === 'hub') {
+      if (questPending()) return visible(document.querySelector('[data-destination="quest"]'));
+      return petHungry() ? visible(document.querySelector('[data-destination="pet"]')) : null;
+    }
     if (BACK[phase] === 'hub') return visible(document.querySelector('#' + phase + 'Screen .btn.primary'));
     return null;
   }
@@ -916,7 +932,7 @@
     el: el,
     fmt: fmt,
     profile: function () { return profile; },
-    save: function () { persist(); refreshWallets(); updateSupplyDot(); },
+    save: function () { persist(); refreshWallets(); updateSupplyDot(); updateHubDots(); },
     notify: notify,
     toastText: toastText,
     show: show,
@@ -941,6 +957,14 @@
     show('start');
   });
   $('achBtn').addEventListener('click', function () { returnTo = 'title'; show('ach'); });
+  (function () {
+    var link = $('appLink');
+    var url = window.AppConfig && window.AppConfig.url;
+    if (link && url && /^https:\/\//.test(url)) {
+      link.href = url;
+      link.classList.remove('hidden');
+    }
+  })();
   $('resAchBtn').addEventListener('click', function () { returnTo = 'result'; show('ach'); });
   $('supplyBtn').addEventListener('click', function () { ui.supply.open(); });
   $('hubBtn').addEventListener('click', function () { show('hub'); });
@@ -991,6 +1015,8 @@
   ui.pet = window.TurtlePetUI.create(app);
   ui.shop = window.TurtleShopUI.create(app);
   ui.chat = window.TurtleChatUI.create(app);
+  ui.quest = window.TurtleQuestUI.create(app);
+  if (Quests) Quests.ensureDay(profile, Date.now());
   applySkin();
   renderAccount();
   if (Cloud && Cloud.enabled) {
@@ -1003,6 +1029,6 @@
       if (user) syncFromCloud();
     });
   }
-  setInterval(updateSupplyDot, 30000);
+  setInterval(function () { updateSupplyDot(); updateHubDots(); }, 30000);
   show('title');
 })();

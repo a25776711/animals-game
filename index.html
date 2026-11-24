@@ -46,9 +46,10 @@
       <div class="wallet-row" data-kinds="money,turtles"></div>
       <div class="menu-row">
         <button id="supplyBtn" class="btn secondary" type="button"><img class="ink-icon" src="img/ink-supply.svg" alt="">補給<i id="supplyDot" class="dot hidden"></i></button>
-        <button id="hubBtn" class="btn secondary" type="button"><img class="ink-icon" src="img/ink-pet.svg" alt="">烏龜廣場</button>
+        <button id="hubBtn" class="btn secondary" type="button"><img class="ink-icon" src="img/ink-pet.svg" alt="">烏龜廣場<i id="hubDot" class="dot hidden"></i></button>
         <button id="achBtn" class="btn secondary" type="button"><img class="ink-icon" src="img/ink-award.svg" alt="">成就</button>
       </div>
+      <a id="appLink" class="btn secondary app-link hidden" href="#" target="_blank" rel="noopener">下載手機 App（倍速玩法、進度同步）</a>
       <div class="account hidden"></div>
     </section>
 
@@ -106,13 +107,14 @@
     <section id="hubScreen" class="screen scroll" aria-label="烏龜廣場">
       <h2 class="heading">烏龜廣場</h2>
       <div class="wallet-row" data-kinds="turtles"></div>
-      <p class="ach-note">玩小遊戲、養龜、逛商店都用「烏龜」。烏龜從「烏龜對對碰」開包獲得。</p>
+      <p class="ach-note">用烏龜玩，每一種都會扣烏龜。烏龜從開包獲得。</p>
       <div id="hubList" class="hub-list"></div>
     </section>
 
     <section id="petScreen" class="screen scroll" aria-label="養龜"></section>
     <section id="shopScreen" class="screen scroll" aria-label="裝飾商店"></section>
     <section id="chatScreen" class="screen scroll" aria-label="聊天室"></section>
+    <section id="questScreen" class="screen scroll" aria-label="每日任務"></section>
     <section id="raceScreen" class="screen scroll" aria-label="烏龜賽跑"></section>
     <section id="bjScreen" class="screen scroll" aria-label="21 點"></section>
     <section id="memScreen" class="screen scroll" aria-label="翻牌記憶"></section>
@@ -121,6 +123,7 @@
 
   <script src="firebase-config.js"></script>
   <script src="report-config.js"></script>
+  <script src="app-config.js"></script>
   <script src="rng.js"></script>
   <script src="logic.js"></script>
   <script src="progress.js"></script>
@@ -131,6 +134,7 @@
   <script src="memory.js"></script>
   <script src="pet.js"></script>
   <script src="shop.js"></script>
+  <script src="quests.js"></script>
   <script src="chat.js"></script>
   <script src="cloud.js"></script>
   <script src="sound.js"></script>
@@ -141,6 +145,7 @@
   <script src="ui-pet.js"></script>
   <script src="ui-shop.js"></script>
   <script src="ui-chat.js"></script>
+  <script src="ui-quest.js"></script>
   <script src="ui-race.js"></script>
   <script src="ui-bj.js"></script>
   <script src="ui-mem.js"></script>

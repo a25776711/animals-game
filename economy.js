@@ -6,17 +6,17 @@
   var CFG = {
     starterMoney: 50,
     firstLoginMoney: 250,
-    dailyFixed: 200,
+    dailyFixed: 150,
     slotHours: [6, 12, 18],
     wheel: [
-      { amount: 100, weight: 12 },
-      { amount: 350, weight: 10 },
-      { amount: 30, weight: 8 },
-      { amount: 200, weight: 16 },
-      { amount: 60, weight: 10 },
-      { amount: 300, weight: 14 },
-      { amount: 150, weight: 14 },
-      { amount: 250, weight: 16 }
+      { amount: 50, weight: 12 },
+      { amount: 300, weight: 10 },
+      { amount: 10, weight: 8 },
+      { amount: 150, weight: 16 },
+      { amount: 10, weight: 10 },
+      { amount: 250, weight: 14 },
+      { amount: 100, weight: 14 },
+      { amount: 200, weight: 16 }
     ]
   };
 

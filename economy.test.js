@@ -6,22 +6,22 @@ const t = (name, fn) => { fn(); console.log('ok  -', name); };
 const at = (d, h, m = 0) => Date.UTC(2026, 9, d, h - 8, m);
 const states = (p, ms) => E.dailyStatus(p, ms).slots.map(s => s.state).join(',');
 
-t('設定：三個時段、固定 200（= 4 次 50 包）、首次登入 250（= 5 次 50 包）', () => {
+t('設定：三個時段、固定 150（= 3 次 50 包）、首次登入 250（= 5 次 50 包）', () => {
   assert.deepEqual(E.CFG.slotHours, [6, 12, 18]);
-  assert.equal(E.CFG.dailyFixed, 4 * 50);
+  assert.equal(E.CFG.dailyFixed, 3 * 50);
   assert.equal(E.CFG.firstLoginMoney, 5 * 50);
 });
 
-t('轉盤：最大 350（7 次 50 包）、最小 30（3 次 10 包）、權重總和 100', () => {
+t('轉盤：最大 300（6 次 50 包）、最小 10（1 次 10 包）、權重總和 100', () => {
   const amounts = E.CFG.wheel.map(w => w.amount);
-  assert.equal(Math.max(...amounts), 7 * 50);
-  assert.equal(Math.min(...amounts), 3 * 10);
+  assert.equal(Math.max(...amounts), 6 * 50);
+  assert.equal(Math.min(...amounts), 10);
   assert.equal(E.CFG.wheel.reduce((s, w) => s + w.weight, 0), 100);
 });
 
 t('轉盤期望值略低於直接領（想賭才轉）', () => {
   const ev = E.wheelExpected();
-  assert.ok(ev < E.CFG.dailyFixed && ev > 150, 'ev=' + ev);
+  assert.ok(ev < E.CFG.dailyFixed && ev > 100, 'ev=' + ev);
 });
 
 t('轉盤抽到的機率與權重一致（大量模擬）', () => {
@@ -52,14 +52,14 @@ t('一天內的時段狀態：6 點前全鎖、6 / 12 / 18 點依序開放', () 
   assert.equal(states(p, at(21, 23, 59)), 'ready,ready,ready');
 });
 
-t('領取固定 200：錢增加、該時段變已領、不能重複領', () => {
+t('領取固定 150：錢增加、該時段變已領、不能重複領', () => {
   const p = P.defaultProfile();
   const r = E.claimDaily(p, 0, 'fixed', at(21, 7), () => 0);
-  assert.deepEqual([r.ok, r.amount, r.wheelIndex], [true, 200, null]);
-  assert.equal(p.wallet.money, 200);
+  assert.deepEqual([r.ok, r.amount, r.wheelIndex], [true, 150, null]);
+  assert.equal(p.wallet.money, 150);
   assert.equal(states(p, at(21, 7)), 'claimed,locked,locked');
   assert.equal(E.claimDaily(p, 0, 'fixed', at(21, 8), () => 0).ok, false);
-  assert.equal(p.wallet.money, 200);
+  assert.equal(p.wallet.money, 150);
 });
 
 t('還沒到時間的時段不能領', () => {
@@ -73,16 +73,16 @@ t('走轉盤：金額由轉盤決定，並記錄轉盤獎', () => {
   const p = P.defaultProfile();
   const r = E.claimDaily(p, 0, 'wheel', at(21, 7), () => 0.15);
   assert.equal(r.wheelIndex, 1);
-  assert.equal(r.amount, 350);
-  assert.equal(p.wallet.money, 350);
-  assert.equal(p.stats.wheelBest, 350);
+  assert.equal(r.amount, 300);
+  assert.equal(p.wallet.money, 300);
+  assert.equal(p.stats.wheelBest, 300);
   assert.ok(r.unlocked.some(d => d.id === 'wheel_350'));
 });
 
 t('三個時段可以在同一天晚上一次領完（只要都已開放）', () => {
   const p = P.defaultProfile();
   [0, 1, 2].forEach(i => assert.ok(E.claimDaily(p, i, 'fixed', at(21, 20), () => 0).ok));
-  assert.equal(p.wallet.money, 600);
+  assert.equal(p.wallet.money, 450);
   assert.equal(states(p, at(21, 20)), 'claimed,claimed,claimed');
 });
 
@@ -94,7 +94,7 @@ t('跨日不可領：昨天沒領的過期，新的一天重新計算', () => {
   assert.equal(p.daily.day, '2026-10-22');
   const r = E.claimDaily(p, 1, 'fixed', at(22, 13), () => 0);
   assert.ok(r.ok);
-  assert.equal(p.wallet.money, 400);
+  assert.equal(p.wallet.money, 300);
 });
 
 t('領了新的一天之後，昨天的時段不會被補領', () => {
@@ -115,7 +115,7 @@ t('調整手機時間往前再改回：要等真實時間追上，沒有多賺',
   E.claimDaily(p, 0, 'fixed', at(25, 7), () => 0);
   assert.equal(E.dailyStatus(p, at(21, 7)).day, '2026-10-25');
   assert.equal(E.claimDaily(p, 0, 'fixed', at(21, 7), () => 0).ok, false);
-  assert.equal(p.wallet.money, 200);
+  assert.equal(p.wallet.money, 150);
 });
 
 t('領補給會增加版本號（算作有遊玩）；讀狀態不會', () => {

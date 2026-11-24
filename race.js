@@ -3,7 +3,7 @@
 
   var R = typeof module !== 'undefined' && module.exports ? require('./rng.js') : root.TurtleRng;
 
-  var LANES = 9;
+  var LANES = 10;
   var RETURN_RATE = 0.9;
 
   function makeRace(rng) {

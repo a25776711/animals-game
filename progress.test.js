@@ -48,18 +48,18 @@ t('單回合連鎖取最大值；局終統計場次與最佳紀錄', () => {
   assert.ok(p.achievements.rounds_10 && p.achievements.gained_30);
 });
 
-t('9 種顏色都當過幸運色 → 色彩收藏家', () => {
+t('10 種顏色都當過幸運色 → 色彩收藏家', () => {
   const p = P.defaultProfile();
-  for (let c = 0; c < 8; c++) assert.ok(!ids(P.record(p, 'start', { lucky: c }, 1)).includes('all_lucky'));
-  assert.deepEqual(ids(P.record(p, 'start', { lucky: 8 }, 2)), ['all_lucky']);
+  for (let c = 0; c < 9; c++) assert.ok(!ids(P.record(p, 'start', { lucky: c }, 1)).includes('all_lucky'));
+  assert.deepEqual(ids(P.record(p, 'start', { lucky: 9 }, 2)), ['all_lucky']);
 });
 
 t('補給與轉盤：次數與最大獎，只有轉盤才算轉盤獎', () => {
   const p = P.defaultProfile();
   assert.deepEqual(ids(P.record(p, 'claim', { amount: 200, wheel: false }, 1)), ['first_claim']);
   assert.equal(p.stats.wheelBest, 0);
-  assert.deepEqual(ids(P.record(p, 'claim', { amount: 350, wheel: true }, 2)), ['wheel_350']);
-  assert.equal(p.stats.wheelBest, 350);
+  assert.deepEqual(ids(P.record(p, 'claim', { amount: 300, wheel: true }, 2)), ['wheel_350']);
+  assert.equal(p.stats.wheelBest, 300);
   assert.equal(p.stats.claims, 2);
 });
 
@@ -82,8 +82,8 @@ t('抽卡：次數、傳說與收集種類', () => {
   p.cards['0-0'] = 3;
   P.record(p, 'gacha', { draws: 10, legendaries: 1 }, 2);
   assert.ok(p.achievements.legend_1);
-  for (let c = 0; c < 9; c++) for (let r = 0; r < 4; r++) p.cards[c + '-' + r] = 1;
-  assert.deepEqual(ids(P.record(p, 'gacha', { draws: 1, legendaries: 0 }, 3)).sort(), ['collect_18', 'collect_36']);
+  for (let c = 0; c < 10; c++) for (let r = 0; r < 4; r++) p.cards[c + '-' + r] = 1;
+  assert.deepEqual(ids(P.record(p, 'gacha', { draws: 1, legendaries: 0 }, 3)).sort(), ['collect_all', 'collect_half']);
 });
 
 t('normalize：壞資料變回預設、負數與 NaN 變 0、保留合法成就', () => {
@@ -97,7 +97,7 @@ t('normalize：壞資料變回預設、負數與 NaN 變 0、保留合法成就'
     wallet: { money: 12.7, turtles: -3 },
     daily: { day: '2026-10-21', claimed: [true, 'yes', false, true] },
     gifts: { starter: true, firstLogin: 'true' },
-    cards: { '0-0': 2, '9-0': 5, '1-4': 1, 'x': 3, '8-3': 1.9 },
+    cards: { '0-0': 2, '10-0': 5, '1-4': 1, 'x': 3, '9-3': 1.9 },
     pity: -1, rev: 7, timeMark: 99
   });
   assert.deepEqual([p.stats.opened, p.stats.pairs, p.stats.lines, p.stats.games], [0, 0, 3, 0]);
@@ -106,7 +106,7 @@ t('normalize：壞資料變回預設、負數與 NaN 變 0、保留合法成就'
   assert.deepEqual(p.wallet, { money: 12, turtles: 0 });
   assert.deepEqual(p.daily, { day: '2026-10-21', claimed: [true, false, false] });
   assert.deepEqual(p.gifts, { starter: true, firstLogin: false });
-  assert.deepEqual(p.cards, { '0-0': 2, '8-3': 1 });
+  assert.deepEqual(p.cards, { '0-0': 2, '9-3': 1 });
   assert.deepEqual([p.pity, p.rev, p.timeMark], [0, 7, 99]);
 });
 
@@ -289,6 +289,43 @@ t('summary 摘要欄位', () => {
   p.wallet.money = 70;
   p.cards['0-0'] = 2;
   assert.deepEqual(P.summary(p), { achievements: 1, opened: 1, games: 0, money: 70, turtles: 1, cards: 1, updatedAt: 1 });
+});
+
+t('手機版（Unity）存檔：第 10 種顏色、app 欄位、v3 都能完整讀進來', () => {
+  const unity = {
+    v: 3, rev: 7, stats: { opened: 40 }, luckyUsed: { 0: true, 9: true }, achievements: { first_open: 5, wheel_350: 6 },
+    wallet: { money: 120, turtles: 33 }, daily: { day: '2026-11-24', claimed: [true, false, false] }, gifts: { starter: true, firstLogin: true },
+    cards: { '0-0': 2, '9-3': 1 }, pity: 4, timeMark: 99, updatedAt: 100,
+    pet: { color: 9, name: '阿龜', xp: 300, fullness: 80, fedAt: 5, feeds: 4, since: 3, accessory: 'hat-bow' },
+    shop: { owned: { 'theme-sakura': true }, theme: 'sakura', board: 'shell' },
+    app: { speedOwned: 3 }
+  };
+  const p = P.normalize(JSON.parse(JSON.stringify(unity)));
+  assert.deepEqual(p.luckyUsed, { 0: true, 9: true });
+  assert.deepEqual(p.cards, { '0-0': 2, '9-3': 1 });
+  assert.equal(p.pet.color, 9);
+  assert.deepEqual(p.app, { speedOwned: 3 });
+  assert.equal(P.normalize(JSON.parse(JSON.stringify(p))).app.speedOwned, 3);
+});
+
+t('app 欄位：沒有就不加；壞資料變 1；內容比對把沒有 app 當成 speedOwned 1', () => {
+  assert.equal('app' in P.defaultProfile(), false);
+  assert.equal('app' in P.normalize({ v: 2 }), false);
+  assert.equal(P.normalize({ app: { speedOwned: 9 } }).app.speedOwned, 1);
+  assert.equal(P.normalize({ app: 'x' }).app, undefined);
+  const a = P.defaultProfile(), b = P.defaultProfile();
+  b.app = { speedOwned: 1 };
+  assert.equal(P.sameContent(a, b), true);
+  b.app = { speedOwned: 2 };
+  assert.equal(P.sameContent(a, b), false);
+});
+
+t('衝突合併：不管選哪一邊，手機版的倍速解鎖都不會被網頁版洗掉', () => {
+  const web = P.defaultProfile(); web.rev = 5; web.wallet.money = 10;
+  const phone = P.defaultProfile(); phone.rev = 6; phone.wallet.money = 99; phone.app = { speedOwned: 3 };
+  assert.deepEqual(P.resolve(web, phone, 'local', true, 9).app, { speedOwned: 3 });
+  assert.deepEqual(P.resolve(web, phone, 'cloud', true, 9).app, { speedOwned: 3 });
+  assert.equal('app' in P.resolve(web, P.defaultProfile(), 'local', true, 9), false);
 });
 
 console.log('\n全部通過');

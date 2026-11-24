@@ -39,7 +39,7 @@
       screen.innerHTML = '';
       screen.appendChild(el('h2', 'heading', '烏龜賽跑'));
       screen.appendChild(app.walletRow(['turtles']));
-      screen.appendChild(el('p', 'game-note', '點一隻烏龜下注。賠率是押中時拿回的倍數（含本金），長期約回收 90%。'));
+      screen.appendChild(el('p', 'game-note', '押一隻烏龜，押中拿回「賠率 × 下注」。'));
 
       var track = el('div', 'track');
       for (var i = 0; i < Race.LANES; i++) {

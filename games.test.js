@@ -68,11 +68,11 @@ t('抽卡：保底 —— 累積 49 抽沒傳說，第 50 抽必出傳說並歸�
   assert.equal(G.drawOne(0, () => 0.995).pity, 0);
 });
 
-t('抽卡：顏色 0~8 均勻', () => {
+t('抽卡：顏色 0~9 均勻', () => {
   const rng = seeded(11);
-  const counts = new Array(9).fill(0);
+  const counts = new Array(10).fill(0);
   for (let i = 0; i < 90000; i++) counts[G.drawOne(0, rng).card.color]++;
-  counts.forEach(c => assert.ok(Math.abs(c / 90000 - 1 / 9) < 0.01));
+  counts.forEach(c => assert.ok(Math.abs(c / 90000 - 1 / 10) < 0.01));
 });
 
 t('抽卡：十連保證至少一張稀有以上', () => {
@@ -213,7 +213,7 @@ t('21 點：用「17 點以上停牌」的簡單策略，長期莊家略占優�
 
 t('賽跑：機率加總為 1，賠率約為 0.9 / 機率（無條件捨去到小數一位）', () => {
   const r = Race.makeRace(seeded(5));
-  assert.equal(r.probs.length, 9);
+  assert.equal(r.probs.length, 10);
   assert.ok(Math.abs(r.probs.reduce((s, p) => s + p, 0) - 1) < 1e-9);
   r.odds.forEach((o, i) => {
     assert.ok(o <= 0.9 / r.probs[i] + 1e-9 && o > 0.9 / r.probs[i] - 0.1 - 1e-9);
@@ -227,15 +227,15 @@ t('賽跑：任何一隻的期望報酬都不超過 90%（莊家有優勢）', (
   }
 });
 
-t('賽跑：名次是 0~8 的排列，且第一名機率與權重一致', () => {
-  const weights = [1, 2, 3, 1, 1, 1, 1, 1, 1];
+t('賽跑：名次是 0~9 的排列，且第一名機率與權重一致', () => {
+  const weights = [1, 2, 3, 1, 1, 1, 1, 1, 1, 1];
   const total = weights.reduce((s, w) => s + w, 0);
   const rng = seeded(9);
-  const wins = new Array(9).fill(0);
+  const wins = new Array(10).fill(0);
   const N = 100000;
   for (let i = 0; i < N; i++) {
     const order = Race.drawOrder(weights, rng);
-    assert.deepEqual(order.slice().sort((a, b) => a - b), [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+    assert.deepEqual(order.slice().sort((a, b) => a - b), [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
     wins[order[0]]++;
   }
   weights.forEach((w, i) => assert.ok(Math.abs(wins[i] / N - w / total) < 0.01, '第 ' + i + ' 道'));
@@ -247,7 +247,7 @@ t('賽跑：實際押注長期報酬 ≈ 90%', () => {
   const N = 100000;
   for (let i = 0; i < N; i++) {
     const r = Race.makeRace(rng);
-    const pick = Math.floor(rng() * 9);
+    const pick = Math.floor(rng() * 10);
     const winner = Race.drawOrder(r.weights, rng)[0];
     if (winner === pick) back += Race.payout(100, r.odds[pick]);
   }

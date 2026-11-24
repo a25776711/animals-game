@@ -80,7 +80,7 @@
   }
 
   function setColor(p, color, nowMs) {
-    if (!(color >= 0 && color <= 8) || color % 1 !== 0) return false;
+    if (!(color >= 0 && color <= 9) || color % 1 !== 0) return false;
     p.pet.color = color;
     P.touch(p, nowMs);
     return true;

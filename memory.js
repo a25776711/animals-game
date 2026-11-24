@@ -5,7 +5,7 @@
 
   var FEE = 50;
   var PAIRS = 8;
-  var COLOR_COUNT = 9;
+  var COLOR_COUNT = 10;
   var REWARDS = [
     { max: 9, reward: 120 },
     { max: 12, reward: 70 },

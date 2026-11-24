@@ -135,11 +135,11 @@ t('改名：去掉控制字元與前後空白、最多 8 個字（算 emoji 為�
   assert.equal(p.pet.name, '阿龜');
 });
 
-t('換顏色：只接受 0~8 的整數', () => {
+t('換顏色：只接受 0~9 的整數', () => {
   const p = rich();
   assert.equal(Pet.setColor(p, 5, T0), true);
   assert.equal(p.pet.color, 5);
-  [-1, 9, 2.5, NaN, undefined].forEach(c => assert.equal(Pet.setColor(p, c, T0), false));
+  [-1, 10, 2.5, NaN, undefined].forEach(c => assert.equal(Pet.setColor(p, c, T0), false));
   assert.equal(p.pet.color, 5);
 });
 

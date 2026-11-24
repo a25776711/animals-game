@@ -60,7 +60,7 @@
       screen.innerHTML = '';
       screen.appendChild(el('h2', 'heading', '裝飾商店'));
       screen.appendChild(app.walletRow(['turtles']));
-      screen.appendChild(el('p', 'game-note', '用烏龜買背景、棋盤花紋和小龜的配件。有些要小龜長到一定等級才能買。'));
+      screen.appendChild(el('p', 'game-note', '用烏龜買裝飾，部分要小龜到一定等級才能買。'));
 
       var seg = el('div', 'seg shop-tabs');
       seg.setAttribute('role', 'radiogroup');

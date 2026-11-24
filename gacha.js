@@ -5,7 +5,7 @@
   var R = isNode ? require('./rng.js') : root.TurtleRng;
   var P = isNode ? require('./progress.js') : root.TurtleProgress;
 
-  var COLOR_COUNT = 9;
+  var COLOR_COUNT = 10;
   var RARITIES = [
     { id: 0, name: '普通', rate: 60 },
     { id: 1, name: '稀有', rate: 28 },
