@@ -2,7 +2,7 @@
 
 一款 3×3 的烏龜配對小遊戲。開包、湊顏色、換獎勵，手機和電腦的瀏覽器都能玩，不用安裝。
 
-**開始玩：<https://turtlematch.pages.dev/>**
+**開始玩：<https://turtlematch.kaven0321.workers.dev/>**
 
 ## 怎麼玩
 

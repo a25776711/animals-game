@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>刪除帳號 · wū guī 對對碰</title>
+  <meta name="description" content="刪除 wū guī 對對碰 的帳號和雲端資料。">
+  <script>
+    (function () {
+      var t = null;
+      try { t = localStorage.getItem('turtle.theme'); } catch (e) {}
+      if (t !== 'dark' && t !== 'light') {
+        t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+      document.documentElement.setAttribute('data-theme', t);
+    })();
+  </script>
+  <style>
+    :root { --bg: #eeeadd; --ink: #263e32; --muted: #59684e; --line: #b6b9a4; --accent: #a7412d; --accent-text: #fffaf0; color-scheme: light; }
+    :root[data-theme="dark"] { --bg: #182920; --ink: #e8e7d5; --muted: #b8c2ac; --line: #566b56; --accent: #e9a281; --accent-text: #241f16; color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.9 "PingFang TC", "Microsoft JhengHei", "Noto Sans TC", system-ui, sans-serif; }
+    main { max-width: 640px; margin: 0 auto; padding: 28px 22px 80px; }
+    h1, h2 { font-family: "Kaiti TC", "DFKai-SB", "KaiTi", "Microsoft JhengHei", serif; line-height: 1.35; }
+    h1 { font-size: 34px; margin: 16px 0 6px; }
+    h2 { font-size: 22px; margin: 34px 0 6px; padding-top: 18px; border-top: 1px solid var(--line); }
+    p, li { margin: 8px 0; }
+    ul { padding-left: 22px; }
+    a { color: var(--accent); text-underline-offset: 3px; }
+    .back { font-size: 15px; }
+    .btn { appearance: none; border: 1px solid var(--ink); background: transparent; color: var(--ink); border-radius: 2px; padding: 10px 18px; min-height: 44px; font: inherit; font-weight: 600; cursor: pointer; margin: 6px 8px 6px 0; }
+    .btn.danger { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+    .btn:disabled { opacity: .5; cursor: default; }
+    #msg { margin-top: 14px; min-height: 1.9em; }
+    #msg.ok { color: var(--muted); font-weight: 600; }
+    #msg.bad { color: var(--accent); font-weight: 600; }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back" href="./">← 回到遊戲</a>
+    <h1>刪除帳號</h1>
+    <p>這一頁可以刪除你在「wū guī 對對碰」的帳號和雲端資料，手機版和網頁版共用同一個帳號。</p>
+
+    <h2>會刪掉什麼</h2>
+    <ul>
+      <li>雲端存檔（金錢、烏龜、成就、任務等遊戲進度）。</li>
+      <li>暱稱、排行榜成績、聊天室發言、邀請碼。</li>
+      <li>登入帳號本身。</li>
+    </ul>
+    <p>刪掉之後<b>無法復原</b>。手機或瀏覽器裡的進度是你自己的，不會被刪除。只會留下沒有名字、沒有信箱、只有一串編號的領獎和邀請兌換紀錄，用來防止重複領獎。詳細說明見<a href="privacy.html">隱私權政策</a>。</p>
+
+    <h2>開始刪除</h2>
+    <div id="signedOut">
+      <p>先用你遊戲裡登入的那個 Google 帳號登入，確認是本人。</p>
+      <button class="btn" id="signIn" type="button" disabled>用 Google 登入</button>
+    </div>
+    <div id="signedIn" hidden>
+      <p>目前登入：<b id="who"></b></p>
+      <button class="btn danger" id="ask" type="button">刪除我的帳號和雲端資料</button>
+      <button class="btn" id="out" type="button">登出，不刪了</button>
+      <div id="sure" hidden>
+        <p><b>真的要刪除嗎？無法復原。</b></p>
+        <button class="btn danger" id="yes" type="button">確定刪除</button>
+        <button class="btn" id="no" type="button">取消</button>
+      </div>
+    </div>
+    <p id="msg" role="status"></p>
+    <p>如果這一頁用不了，請到<a href="https://docs.google.com/forms/d/e/1FAIpQLSctfd_eZO6zgCfErjYuThQlbq1Oheo64QzIkGLhf5Q2HPVfQw/viewform">回報問題表單</a>告訴我，我會手動幫你刪除。</p>
+  </main>
+
+  <script src="firebase-config.js"></script>
+  <script type="module">
+    var cfg = window.FIREBASE_CONFIG;
+    var $ = function (id) { return document.getElementById(id); };
+    var msg = $('msg');
+    function say(text, cls) { msg.textContent = text; msg.className = cls || ''; }
+
+    if (!cfg || !cfg.apiKey) {
+      say('這一頁現在無法使用，請改用回報問題表單。', 'bad');
+    } else {
+      var BASE = 'https://www.gstatic.com/firebasejs/10.14.1/';
+      var m = await Promise.all([
+        import(BASE + 'firebase-app.js'),
+        import(BASE + 'firebase-auth.js'),
+        import(BASE + 'firebase-firestore.js')
+      ]);
+      var app = m[0].initializeApp(cfg);
+      var A = m[1];
+      var F = m[2];
+      var auth = A.getAuth(app);
+      var db = F.getFirestore(app);
+      var working = false;
+
+      A.onAuthStateChanged(auth, function (u) {
+        $('signedOut').hidden = !!u;
+        $('signedIn').hidden = !u;
+        $('sure').hidden = true;
+        $('signIn').disabled = false;
+        if (u) $('who').textContent = u.displayName || u.email || '玩家';
+      });
+
+      $('signIn').onclick = function () {
+        say('');
+        A.signInWithPopup(auth, new A.GoogleAuthProvider()).catch(function (e) {
+          if (e && e.code === 'auth/popup-closed-by-user') return;
+          say('登入失敗，請再試一次（' + (e && e.code ? e.code : '未知') + '）。', 'bad');
+        });
+      };
+      $('out').onclick = function () { say(''); A.signOut(auth); };
+      $('ask').onclick = function () { $('sure').hidden = false; };
+      $('no').onclick = function () { $('sure').hidden = true; };
+
+      async function wipe(uid) {
+        for (;;) {
+          var snap = await F.getDocs(F.query(F.collection(db, 'chat'), F.where('uid', '==', uid), F.limit(400)));
+          if (snap.empty) break;
+          var cb = F.writeBatch(db);
+          snap.docs.forEach(function (d) { cb.delete(d.ref); });
+          await cb.commit();
+          if (snap.size < 400) break;
+        }
+        var me = await F.getDoc(F.doc(db, 'chatUsers', uid));
+        var key = me.exists() ? me.data().key : null;
+        var b = F.writeBatch(db);
+        var wk = Math.floor((Date.now() - 316800000) / 604800000);
+        for (var w = wk - 80; w <= wk; w++) b.delete(F.doc(db, 'weekly', 'w' + w, 'entries', uid));
+        b.delete(F.doc(db, 'invites', uid.slice(0, 7).toUpperCase()));
+        if (key) {
+          var nick = await F.getDoc(F.doc(db, 'nicks', key));
+          if (nick.exists() && nick.data().uid === uid) b.delete(nick.ref);
+        }
+        b.delete(F.doc(db, 'chatUsers', uid));
+        b.delete(F.doc(db, 'users', uid));
+        await b.commit();
+      }
+
+      $('yes').onclick = async function () {
+        if (working || !auth.currentUser) return;
+        working = true;
+        $('yes').disabled = true;
+        $('no').disabled = true;
+        say('刪除中，請不要關掉這一頁…');
+        var user = auth.currentUser;
+        try {
+          await wipe(user.uid);
+          await A.deleteUser(user);
+          $('signedIn').hidden = true;
+          $('signedOut').hidden = false;
+          say('已刪除你的帳號和雲端資料。', 'ok');
+        } catch (e) {
+          var code = e && e.code ? e.code : '未知';
+          if (code === 'auth/requires-recent-login') {
+            say('雲端資料已刪除，但帳號還需要重新登入才能刪掉。請登出後再登入一次，再按一次刪除。', 'bad');
+          } else {
+            say('刪除失敗（' + code + '），請稍後再試，或改用回報問題表單。', 'bad');
+          }
+        }
+        working = false;
+        $('yes').disabled = false;
+        $('no').disabled = false;
+      };
+    }
+  </script>
+</body>
+</html>
