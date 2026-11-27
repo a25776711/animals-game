@@ -66,7 +66,10 @@
       }
     }
 
-    return events.sort(function (a, b) { return Math.min.apply(null, a.cells) - Math.min.apply(null, b.cells); });
+    var rank = { family: 0, line: 1, pair: 2 };
+    return events.sort(function (a, b) {
+      return rank[a.type] - rank[b.type] || Math.min.apply(null, a.cells) - Math.min.apply(null, b.cells);
+    });
   }
 
   var api = {

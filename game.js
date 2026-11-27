@@ -554,8 +554,9 @@
     spinBtn.disabled = true;
     cashOutBtn.disabled = true;
 
-    for (var k = 0; k < empties.length; k++) {
-      if (game.packs <= 0) break;
+    var budget = Math.min(empties.length, game.packs);
+
+    for (var k = 0; k < budget; k++) {
       var i = empties[k];
       var color = L.drawColor(COLORS.length);
       game.packs--;
@@ -566,7 +567,7 @@
       renderHud();
       record('open');
       saveSession();
-      announce('開包中 ' + (k + 1) + '/' + empties.length);
+      announce('開包中 ' + (k + 1) + '/' + budget);
       await wait(MS.open);
 
       if (color === game.lucky) {

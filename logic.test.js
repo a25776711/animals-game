@@ -35,9 +35,14 @@ t('連線 + 兩組碰，依左→右、上→下順序', () => {
   assert.deepEqual(summary(ev), [['line', [0, 1, 2], 3], ['pair', [3, 5], 1], ['pair', [4, 6], 1]]);
 });
 
-t('事件依最前面那格排序（碰在前、連線在後）', () => {
+t('連線永遠排在碰前面，同類再依最前面那格排序', () => {
   const ev = L.resolveAll([7, 0, 1, 2, 3, 7, 5, 5, 5]);
-  assert.deepEqual(summary(ev), [['pair', [0, 5], 1], ['line', [6, 7, 8], 3]]);
+  assert.deepEqual(summary(ev), [['line', [6, 7, 8], 3], ['pair', [0, 5], 1]]);
+});
+
+t('112 / 113 / 415：中間直行是連線，剩下兩個 1 成碰，連線不會被拆掉', () => {
+  const ev = L.resolveAll([1, 1, 2, 1, 1, 3, 4, 1, 5]);
+  assert.deepEqual(summary(ev), [['line', [1, 4, 7], 3], ['pair', [0, 3], 1]]);
 });
 
 t('五格同色 L 形：連線先取，剩下的湊成碰', () => {
